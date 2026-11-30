@@ -46,6 +46,7 @@ jobs:
           helm repo add apache-airflow https://airflow.apache.org
           helm repo update
           helm upgrade --install "$RELEASE" apache-airflow/airflow \
+            --version 1.22.0 \
             --namespace "$NAMESPACE" --create-namespace \
             -f helm/values.yaml \
             --set images.airflow.repository="${{ vars.ACR_NAME }}.azurecr.io/${IMAGE_NAME}" \

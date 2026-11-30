@@ -10,12 +10,12 @@ dags:
   gitSync:
     enabled: false
 
-# Task pods run on different nodes than the webserver, so logs need shared (RWX) storage.
+# TODO: task logs are lost when a task pod exits until a log backend is chosen.
+# The azurefile-csi RWX volume failed to provision on this cluster
+# ("authorized requests are not permitted for non-TLS protected (https) endpoints").
 logs:
   persistence:
-    enabled: true
-    size: 10Gi
-    storageClassName: azurefile-csi
+    enabled: false
 
 # In-cluster Postgres for getting started. Move to Azure Database for PostgreSQL for production.
 postgresql:
