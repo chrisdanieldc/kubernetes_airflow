@@ -1,0 +1,53 @@
+name: Deploy Airflow to AKS
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write # needed for Azure OIDC login
+  contents: read
+
+env:
+  IMAGE_NAME: airflow
+  NAMESPACE: airflow
+  RELEASE: airflow
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Azure login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Build and push image to ACR
+        run: |
+          az acr login --name "${{ vars.ACR_NAME }}"
+          IMAGE="${{ vars.ACR_NAME }}.azurecr.io/${IMAGE_NAME}"
+          docker build -t "$IMAGE:${GITHUB_SHA}" .
+          docker push "$IMAGE:${GITHUB_SHA}"
+
+      - name: Set AKS context
+        uses: azure/aks-set-context@v4
+        with:
+          resource-group: ${{ vars.AKS_RESOURCE_GROUP }}
+          cluster-name: ${{ vars.AKS_CLUSTER_NAME }}
+          admin: true
+
+      - name: Deploy with Helm
+        run: |
+          helm repo add apache-airflow https://airflow.apache.org
+          helm repo update
+          helm upgrade --install "$RELEASE" apache-airflow/airflow \
+            --namespace "$NAMESPACE" --create-namespace \
+            -f helm/values.yaml \
+            --set images.airflow.repository="${{ vars.ACR_NAME }}.azurecr.io/${IMAGE_NAME}" \
+            --set images.airflow.tag="${GITHUB_SHA}" \
+            --wait --timeout 10m

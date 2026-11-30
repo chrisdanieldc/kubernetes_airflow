@@ -1,0 +1,36 @@
+# Values for the official Apache Airflow Helm chart.
+# The image repository/tag are injected by the GitHub Actions workflow.
+
+executor: KubernetesExecutor
+
+# DAGs are baked into the image, so no git-sync / DAG persistence needed.
+dags:
+  persistence:
+    enabled: false
+  gitSync:
+    enabled: false
+
+# Task pods run on different nodes than the webserver, so logs need shared (RWX) storage.
+logs:
+  persistence:
+    enabled: true
+    size: 10Gi
+    storageClassName: azurefile-csi
+
+# In-cluster Postgres for getting started. Move to Azure Database for PostgreSQL for production.
+postgresql:
+  enabled: true
+
+# Not used by KubernetesExecutor
+redis:
+  enabled: false
+flower:
+  enabled: false
+workers:
+  persistence:
+    enabled: false
+
+createUserJob:
+  useHelmHooks: false
+migrateDatabaseJob:
+  useHelmHooks: false
