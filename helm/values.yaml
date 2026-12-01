@@ -60,8 +60,3 @@ workers:
       name: airflow-worker # must match the federated credential subject
       annotations:
         azure.workload.identity/client-id: "e1eeeae1-225c-4338-bb78-776974eb158b"
-
-createUserJob:
-  useHelmHooks: false
-migrateDatabaseJob:
-  useHelmHooks: false
