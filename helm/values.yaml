@@ -10,12 +10,36 @@ dags:
   gitSync:
     enabled: false
 
-# TODO: task logs are lost when a task pod exits until a log backend is chosen.
-# The azurefile-csi RWX volume failed to provision on this cluster
-# ("authorized requests are not permitted for non-TLS protected (https) endpoints").
+# Task logs go to Azure Blob Storage (StorageV2 account stairflowquelyifw, container airflow-logs).
+# Auth is keyless via AKS workload identity (managed identity id-airflow-logs); no storage key in the cluster.
 logs:
   persistence:
     enabled: false
+
+config:
+  logging:
+    remote_logging: "True"
+    remote_base_log_folder: "wasb://task-logs"
+    remote_log_conn_id: "wasb_logs"
+  azure_remote_logging:
+    remote_wasb_log_container: "airflow-logs"
+
+env:
+  - name: AIRFLOW_CONN_WASB_LOGS
+    value: >-
+      {"conn_type": "wasb", "extra": {
+      "account_url": "https://stairflowquelyifw.blob.core.windows.net",
+      "managed_identity_client_id": "e1eeeae1-225c-4338-bb78-776974eb158b",
+      "workload_identity_tenant_id": "9df4067a-0979-4ae3-b408-48c06e37f34b"}}
+
+# Pods that write (task pods) and read (API server) logs run as service accounts
+# federated to the managed identity.
+apiServer:
+  labels:
+    azure.workload.identity/use: "true"
+  serviceAccount:
+    annotations:
+      azure.workload.identity/client-id: "e1eeeae1-225c-4338-bb78-776974eb158b"
 
 # In-cluster Postgres for getting started. Move to Azure Database for PostgreSQL for production.
 postgresql:
@@ -29,6 +53,14 @@ flower:
 workers:
   persistence:
     enabled: false
+  kubernetes:
+    labels:
+      azure.workload.identity/use: "true"
+    serviceAccount:
+      create: true
+      name: airflow-worker # must match the federated credential subject
+      annotations:
+        azure.workload.identity/client-id: "e1eeeae1-225c-4338-bb78-776974eb158b"
 
 createUserJob:
   useHelmHooks: false
