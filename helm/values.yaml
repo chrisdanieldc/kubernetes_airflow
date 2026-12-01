@@ -27,8 +27,7 @@ config:
 env:
   - name: AIRFLOW_CONN_WASB_LOGS
     value: >-
-      {"conn_type": "wasb", "extra": {
-      "account_url": "https://stairflowquelyifw.blob.core.windows.net",
+      {"conn_type": "wasb", "host": "https://stairflowquelyifw.blob.core.windows.net", "extra": {
       "managed_identity_client_id": "e1eeeae1-225c-4338-bb78-776974eb158b",
       "workload_identity_tenant_id": "9df4067a-0979-4ae3-b408-48c06e37f34b"}}
 
